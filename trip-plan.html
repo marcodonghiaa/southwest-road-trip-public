@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>In-detail plan</title>
+<style>
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, sans-serif; color: #1d2330; background: #f7f8fa; }
+  main { max-width: 720px; margin: 0 auto; padding: 12px 12px 40px; }
+  .now { background: #fff7ec; border: 1px solid #f1d3a8; border-radius: 8px; padding: 10px 12px; }
+  details { background: #fff; border: 1px solid #e3e6ec; border-radius: 8px; margin-top: 10px; padding: 0 12px; }
+  summary { font-weight: 700; padding: 11px 0; cursor: pointer; }
+  .alert { background: #fdecec; border: 1px solid #efb4b4; color: #8f1d1d; border-radius: 8px; padding: 8px 10px; margin: 0 0 8px; font-size: 13px; }
+  .wx { color: #6b7384; margin: 0 0 8px; font-size: 13px; }
+  .row { display: flex; gap: 10px; padding: 8px 0; border-top: 1px solid #eef0f4; }
+  .row time { flex: none; width: 76px; font-weight: 600; font-size: 13px; }
+  .row p { margin: 2px 0 0; color: #4a5263; font-size: 13px; }
+  a { color: #2f6fed; }
+</style>
+</head>
+<body>
+<main>
+<div class="now"><b>Updated Sat 19 Dec, 2:00 AM (leaving Barstow).</b> New Grand Canyon arrival about 9:30 AM Arizona time, so the 7:35 sunrise at Mather Point is missed. Arizona and Utah are 1 hour ahead of California. Times below are local.</div>
+<div id="days"></div>
+<details><summary>Recommendations</summary>
+<div class="row"><div>Refuel whenever below half a tank.</div></div>
+<div class="row"><div>Layers, hat, gloves, microspikes. 2 litres of water per person on hikes.</div></div>
+<div class="row"><div>Keep blankets, snacks and water in the car. Download offline maps: weak signal on Navajo land.</div></div>
+<div class="row"><div>Roads: <a href="https://www.az511.gov" target="_blank" rel="noopener">AZ511</a> · <a href="https://www.udottraffic.utah.gov" target="_blank" rel="noopener">UDOT</a> · <a href="https://quickmap.dot.ca.gov" target="_blank" rel="noopener">Caltrans</a></div></div>
+</details>
+</main>
+<script>
+// [time, title, notes, Google Maps search]
+const DAYS = [
+ ["Sat 19 · Grand Canyon", "Dry. Grand Canyon 1 to 12°C. Night in Tusayan.", "", [
+  ["2:00 AM CA", "Leave Barstow on I-40", "Swap drivers every 2 hours. Co-pilot stays awake. Pull over if the driver is sleepy."],
+  ["~6:15 AM", "Kingman: fill the tank", "About 3 hours from Barstow. Arizona time starts here.", "gas station, Kingman, AZ"],
+  ["~7:35 AM", "Sunrise from the road", "On I-40, before Williams."],
+  ["~8:15 AM", "Williams: FILL THE TANK", "Do not skip. Kingman to Kayenta is about 370 miles, too close to one tank.", "gas station, Williams, AZ"],
+  ["~9:30 AM", "Mather Point", "Park entry: $250 Nonresident Annual Pass covers the car at Grand Canyon, Bryce and Zion (free with an Access Pass holder). Parking fills: park at the Visitor Center.", "Mather Point, Grand Canyon"],
+  ["10:00 AM", "Rim Trail: Mather to Yavapai to Village", "About 2.5 flat miles. Breakfast or lunch at Market Plaza or Yavapai Lodge."],
+  ["~12:00 PM", "South Kaibab Trail to Ooh Aah Point", "About 1.8 miles round trip, steep on the way back. Likely icy: microspikes. Take the free shuttle from the Visitor Center to the trailhead.", "South Kaibab Trailhead"],
+  ["~2:00 PM", "Check in at Tusayan and sleep", "Grand Canyon Hotel & Suites. Ask about early check-in.", "Grand Canyon Hotel & Suites, Tusayan, AZ"],
+  ["4:15 PM", "Hermit Road to Hopi Point", "Open to private cars under 22 ft in winter.", "Hopi Point, Grand Canyon"],
+  ["5:15 PM", "Sunset at Hopi Point", ""]]],
+ ["Sun 20 · Desert View and Monument Valley", "Dry. -2 to 13°C. Night in Kayenta.", "Windy at Grand Canyon (gusts to 55 km/h): stay back from rim edges.", [
+  ["8:00 AM", "Desert View Drive", "Grandview Point, Lipan Point, Desert View Watchtower. Exit by the East Entrance. Then top up in Cameron (about 30 miles past Desert View).", "Desert View Watchtower"],
+  ["~10:15 AM", "Cameron: top up", "", "gas station, Cameron, AZ"],
+  ["11:30 AM", "Lunch in Kayenta, fill the tank", "", "gas station, Kayenta, AZ"],
+  ["12:30 PM", "Monument Valley: Valley Drive", "17-mile dirt loop, 2-3 hours. Last entry 2:30 PM. $10 per person + $15 per car. Drive only if dry: rental damage on dirt roads may not be covered. If muddy or icy, take a Navajo-guided tour.", "Monument Valley Navajo Tribal Park Visitor Center"],
+  ["3:45 PM", "Forrest Gump Point", "25 minutes north on US-163.", "Forrest Gump Point, UT"],
+  ["5:10 PM", "Sunset over the Mittens", "From the visitor center terrace."],
+  ["Night", "Hampton Inn Kayenta", "", "Hampton Inn Kayenta, AZ"]]],
+ ["Mon 21 · Horseshoe Bend and Bryce", "Page 0 to 11°C. Bryce -10 to -1°C.", "STORM DAY. Wind gusts 75 to 80 km/h, about 2 cm snow at Bryce. Ice likely after dark. Leave on time and try to reach Bryce before 4 PM. Check UDOT roads before leaving Page.", [
+  ["7:40 AM", "Sunrise at Monument Valley viewpoints", "US-163, 30 minutes north of Kayenta."],
+  ["8:30 AM", "Leave for Page", "About 2 hours."],
+  ["11:00 AM", "Horseshoe Bend", "Allow about 1 hour. Parking $10 per car.", "Horseshoe Bend parking, Page, AZ"],
+  ["12:30 PM", "Page: lunch and full tank", "It must last through Bryce and Zion to St. George (about 300 miles)."],
+  ["~1:15 PM", "Leave for Bryce", "About 2h45 via Kanab and Red Canyon. Utah time is the same as Arizona."],
+  ["~2:30 PM", "Kanab: top up", "Page to St. George is about 300 miles: too close without this.", "gas station, Kanab, UT"],
+  ["~4:00 PM", "Check in: Best Western Plus Bryce Canyon", "", "Best Western Plus Bryce Canyon, UT"],
+  ["5:00 PM", "Sunset at Sunset Point", "If you make it.", "Sunset Point, Bryce Canyon"]]],
+ ["Tue 22 · Bryce, Zion, drive home", "Dry. Bryce -15 to -8°C. Zion -4 to 2°C.", "ICE. Frozen roads and trails at Bryce in the morning: microspikes, drive slowly. At night, black ice possible on CA-58 at Tehachapi (-7°C): check Caltrans QuickMap before Barstow.", [
+  ["7:45 AM", "Sunrise at Sunrise Point", "Very cold: all your layers.", "Sunrise Point, Bryce Canyon"],
+  ["8:00 AM", "Queen's Garden + Navajo Loop", "About 3 miles, 2 hours. Microspikes."],
+  ["10:30 AM", "Leave for Zion", "About 1h20 to the East Entrance."],
+  ["12:00 PM", "Canyon Overlook Trail", "1 mile round trip, before the tunnel.", "Canyon Overlook Trailhead, Zion"],
+  ["1:00 PM", "Zion Canyon Scenic Drive", "Open to cars until Dec 25. Riverside Walk, Court of the Patriarchs. Parking fills up."],
+  ["3:00 PM", "Leave for home (latest)", "About 11 hours."],
+  ["~4:15 PM", "St. George Costco: fill up", "", "Costco, 835 N 3050 E, St. George, UT"],
+  ["~5:30 PM", "Las Vegas: Costco fill and dinner", "California time from here. Then Barstow, CA-58, I-5 overnight.", "Costco Business Center, 222 S Martin L King Blvd, Las Vegas, NV"]]],
+ ["Wed 23 · Back in San Jose", "Dry.", "", [
+  ["~12:00 AM", "Buttonwillow: small top-up", "About 9 gallons."],
+  ["Opening", "Santa Clara Costco: refuel", "Refuel to pickup level.", "Costco Gasoline, 1601 Coleman Ave, Santa Clara, CA"],
+  ["By 11:30 AM", "Return the car (Turo)", "Photograph fuel, mileage and condition."]]]
+];
+document.getElementById("days").innerHTML = DAYS.map(([name, wx, alert, rows], i) => `<details ${i ? "" : "open"}><summary>${name}</summary>${alert ? `<p class="alert">${alert}</p>` : ""}<p class="wx">${wx}</p>${rows.map(([t, title, note, nav]) => `<div class="row"><time>${t}</time><div><b>${title}</b>${note ? `<p>${note}</p>` : ""}${nav ? `<p><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(nav)}" target="_blank" rel="noopener">Open in Google Maps</a></p>` : ""}</div></div>`).join("")}</details>`).join("");
+</script>
+</body>
+</html>

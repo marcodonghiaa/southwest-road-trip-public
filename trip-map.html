@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Southwest road trip · route</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<style>
+  :root { --ink:#1d2330; --mute:#6b7384; --line:#e3e6ec; --bg:#f7f8fa; --ok:#1f8a4c; --warn:#a85800; --acc:#2f6fed; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, sans-serif; display: flex; height: 100vh; height: 100dvh; color: var(--ink); }
+  #side { width: 380px; flex: none; display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--bg); min-height: 0; }
+  #map { flex: 1; min-width: 0; }
+  #top { padding: 10px 12px; background: #fff; border-bottom: 1px solid var(--line); }
+  #days { display: flex; gap: 6px; overflow-x: auto; }
+  #days button { flex: none; font: inherit; border: 1px solid var(--line); background: #fff; border-radius: 99px; padding: 4px 11px; cursor: pointer; }
+  #days button.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  #totals, #legend { font-size: 12px; color: var(--mute); margin-top: 8px; }
+  #legend span { display: inline-block; margin-right: 10px; }
+  #legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+  #list { overflow-y: auto; padding: 0 12px 24px; position: relative; flex: 1; }
+  .alert { display: block; width: 100%; text-align: left; font: inherit; margin-top: 10px; padding: 8px 10px; border: 1px solid #f1d3a8; background: #fff7ec; color: var(--warn); border-radius: 8px; cursor: pointer; }
+  .day { margin: 16px 0 6px; font-weight: 700; font-size: 12px; color: var(--mute); text-transform: uppercase; letter-spacing: .04em; }
+  .stop { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; }
+  .stop.on { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
+  .head { display: flex; gap: 10px; width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 9px 10px; cursor: pointer; }
+  .num { flex: none; width: 24px; height: 24px; border-radius: 50%; color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .head b { display: block; font-weight: 600; }
+  .head small { display: block; color: var(--mute); }
+  .chip { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 600; padding: 1px 8px; border-radius: 99px; background: #eefaf3; color: var(--ok); }
+  .chip.open { background: #fff7ec; color: var(--warn); }
+  .body { display: none; padding: 0 12px 10px 44px; font-size: 13px; }
+  .stop.on .body { display: block; }
+  .body p { margin: 0 0 6px; }
+  .body ul { margin: 0 0 6px; padding-left: 16px; }
+  .body a { display: inline-block; margin-top: 2px; padding: 5px 12px; border-radius: 6px; background: var(--acc); color: #fff; text-decoration: none; font-weight: 600; }
+  .dot { min-width: 24px; height: 24px; padding: 0 6px; border-radius: 99px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); color: #fff; font: 700 11px/20px system-ui, sans-serif; text-align: center; cursor: pointer; }
+  .dot.on { outline: 3px solid var(--ink); z-index: 2; }
+  @media (max-width: 700px) {
+    body { flex-direction: column; }
+    #map { order: -1; flex: none; height: 40%; }
+    #side { width: auto; flex: 1; border-right: 0; border-top: 1px solid var(--line); }
+  }
+</style>
+</head>
+<body>
+<div id="side">
+  <div id="top">
+    <div id="days"></div>
+    <div id="totals"></div>
+    <div id="legend"></div>
+  </div>
+  <div id="list"></div>
+</div>
+<div id="map"></div>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="trip-data.js"></script>
+<script src="routes.js"></script>
+<script>
+const KIND = { pickup: "#1d4ed8", home: "#1d4ed8", costco: "#dc2626", gas: "#64748b", sight: "#15803d", sleep: "#7c3aed" };
+const LEGEND = { costco: "Costco gas", gas: "Other gas", sight: "Sight", sleep: "Sleep", pickup: "Car" };
+
+const $ = id => document.getElementById(id);
+const stops = TRIP.stops;
+const days = [...new Set(stops.map(s => s.day))];
+let day = null;      // null = whole trip
+let selected = null; // stop id
+let map = null, mapReady = false, markers = [];
+
+// Road leg from routes.js; a moved or new stop has none until build-routes.js is run again
+function road(prev, s) { return (window.ROUTES || {})[`${prev.lat},${prev.lng};${s.lat},${s.lng}`]; }
+function straightMi(a, b) {
+  const R = 3958.8, r = x => x * Math.PI / 180;
+  const h = Math.sin(r(b.lat - a.lat) / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+const legs = stops.map((s, i) => {
+  const prev = stops[i - 1];
+  if (!prev) return { mi: 0, line: [], est: false };
+  const r = road(prev, s);
+  return r ? { mi: r.mi, line: r.line, est: false } : { mi: straightMi(prev, s) * TRIP.roadFactor, line: [], est: true };
+});
+const isOpen = s => s.booking && /NOT/i.test(s.booking.status);
+const shown = () => stops.map((s, i) => ({ s, i })).filter(x => !day || x.s.day === day);
+const miles = list => Math.round(list.reduce((a, x) => a + legs[x.i].mi, 0)).toLocaleString("en-US");
+
+function details(s) {
+  const b = s.booking;
+  let h = "";
+  if (b) {
+    h += `<p>${[b.ref && "Ref: " + b.ref, b.cost && "Cost: " + b.cost, b.cancel && "Cancel: " + b.cancel, b.notes].filter(Boolean).join("<br>")}</p>`;
+  }
+  if (s.note) h += `<p>${s.note}</p>`;
+  if (s.see && s.see.length) h += `<ul>${s.see.map(x => `<li>${x}</li>`).join("")}</ul>`;
+  if (s.nav) h += `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(s.nav)}" target="_blank" rel="noopener">Open in Google Maps</a>`;
+  return h;
+}
+
+function renderList() {
+  $("days").innerHTML = [null, ...days]
+    .map(d => `<button data-day="${d || ""}" class="${d === day ? "on" : ""}">${d ? d.replace(" Dec", "") : "All"}</button>`).join("");
+
+  const list = shown();
+  $("totals").textContent = `${list.length} stops · ${miles(list)} road miles`;
+
+  let h = "";
+  stops.filter(isOpen).forEach(s => {
+    h += `<button class="alert" data-open="${s.id}"><b>To fix:</b> ${s.name}. ${s.booking.status}</button>`;
+  });
+  let lastDay = null;
+  list.forEach(({ s, i }) => {
+    if (s.day !== lastDay) {
+      lastDay = s.day;
+      h += `<div class="day">${s.day} · ${miles(list.filter(x => x.s.day === s.day))} mi</div>`;
+    }
+    const leg = i ? ` · ${legs[i].est ? "~" : ""}${Math.round(legs[i].mi)} mi drive` : "";
+    const chip = s.booking ? `<span class="chip ${isOpen(s) ? "open" : ""}">${isOpen(s) ? "Needs action" : "Booked"}</span>` : "";
+    h += `<div class="stop ${s.id === selected ? "on" : ""}" data-id="${s.id}">
+      <button class="head" aria-expanded="${s.id === selected}">
+        <span class="num" style="background:${KIND[s.kind]}">${i + 1}</span>
+        <span><b>${s.name}</b><small>${s.time || ""}${leg}</small>${chip}</span>
+      </button>
+      <div class="body">${details(s)}</div></div>`;
+  });
+  $("list").innerHTML = h;
+}
+
+function renderMap(fit) {
+  if (!mapReady) return;
+  markers.forEach(m => m.remove());
+  markers = [];
+  const bounds = new maplibregl.LngLatBounds();
+  const coords = [];
+  const spots = new Map(); // stops at the same place share one marker
+
+  shown().forEach(({ s, i }) => {
+    coords.push(...legs[i].line, [s.lng, s.lat]);
+    legs[i].line.forEach(p => bounds.extend(p));
+    bounds.extend([s.lng, s.lat]);
+    const key = `${s.lat},${s.lng}`;
+    if (!spots.has(key)) spots.set(key, []);
+    spots.get(key).push({ s, i });
+  });
+
+  spots.forEach(group => {
+    const at = group.findIndex(x => x.s.id === selected);
+    const main = group[Math.max(at, 0)].s;
+    const el = document.createElement("div");
+    el.className = "dot" + (at >= 0 ? " on" : "");
+    el.style.background = KIND[main.kind];
+    el.textContent = group.map(x => x.i + 1).join(" · ");
+    el.title = group.map(x => x.s.name).join(" / ");
+    el.addEventListener("click", () => select(group[(at + 1) % group.length].s.id, true));
+    markers.push(new maplibregl.Marker({ element: el }).setLngLat([main.lng, main.lat]).addTo(map));
+  });
+
+  const data = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: coords } };
+  if (map.getSource("route")) map.getSource("route").setData(data);
+  else {
+    map.addSource("route", { type: "geojson", data });
+    map.addLayer({ id: "route-line", type: "line", source: "route",
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: { "line-color": "#2f6fed", "line-width": 4, "line-opacity": 0.75 } });
+  }
+  if (fit) map.fitBounds(bounds, { padding: 40, maxZoom: 10 });
+}
+
+// Open a stop in the list and show it on the map. fromMap: also scroll the list to it.
+function select(id, fromMap) {
+  selected = id;
+  renderList();
+  renderMap(false);
+  if (!id) return;
+  const row = document.querySelector(`.stop[data-id="${id}"]`);
+  if (row && fromMap) $("list").scrollTo({ top: row.offsetTop - 8, behavior: "smooth" });
+  const s = stops.find(x => x.id === id);
+  if (mapReady) map.flyTo({ center: [s.lng, s.lat], zoom: Math.max(map.getZoom(), 9) });
+}
+
+$("days").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  day = b.dataset.day || null;
+  selected = null;
+  renderList();
+  renderMap(true);
+  $("list").scrollTop = 0;
+});
+
+$("list").addEventListener("click", e => {
+  const alert = e.target.closest(".alert");
+  if (alert) { day = null; select(alert.dataset.open, true); return; }
+  const head = e.target.closest(".head");
+  if (!head) return;
+  const id = head.parentElement.dataset.id;
+  const top = $("list").scrollTop;
+  select(id === selected ? null : id, false);
+  $("list").scrollTop = top;
+});
+
+$("legend").innerHTML = Object.keys(LEGEND).map(k => `<span><i style="background:${KIND[k]}"></i>${LEGEND[k]}</span>`).join("");
+renderList();
+
+// OpenFreeMap: free, open-source OSM vector tiles, no API key
+if (window.maplibregl) {
+  map = new maplibregl.Map({ container: "map", style: "https://tiles.openfreemap.org/styles/liberty", center: [-115, 36.5], zoom: 4 });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.on("load", () => { mapReady = true; renderMap(true); });
+}
+</script>
+</body>
+</html>
