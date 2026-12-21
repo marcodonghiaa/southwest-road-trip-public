@@ -178,13 +178,13 @@ window.TRIP = {
         "A"
       ],
       "day": "Mon 21 Dec",
-      "time": "11:00 AM",
+      "time": "~11:15 AM",
       "lat": 36.8791,
       "lng": -111.5103,
       "kind": "sight",
       "nav": "Horseshoe Bend parking, Page, AZ",
       "see": [
-        "About a 1-hour walk each way from the lot",
+        "About a 1-hour walk each way from the lot. Very windy: stay back from the edge",
         "Parking $10 per car (City of Page lot, not a federal site)"
       ],
       "note": ""
@@ -196,7 +196,7 @@ window.TRIP = {
         "A"
       ],
       "day": "Mon 21 Dec",
-      "time": "~12:30 PM",
+      "time": "~12:15 PM",
       "lat": 36.9147,
       "lng": -111.4558,
       "kind": "gas",
@@ -211,7 +211,7 @@ window.TRIP = {
         "A"
       ],
       "day": "Mon 21 Dec",
-      "time": "~4:00 PM (sunset 5:00 PM at Sunset Point)",
+      "time": "~3:30 PM (sunset 5:00 PM at Sunset Point)",
       "lat": 37.6375,
       "lng": -112.1668,
       "kind": "sleep",
